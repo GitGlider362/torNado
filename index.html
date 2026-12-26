@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b1c">
+  <meta name="description" content="A browser-playable meteorological survival game set in Arizona, 1963.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23101b1c'/%3E%3Ctext x='50' y='78' text-anchor='middle' font-size='78' fill='%23e8b967'%3E%E2%9C%B3%3C/text%3E%3C/svg%3E">
+  <title>STORMWATCH — Arizona, 1963</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8e1d0;
+      --muted: #9a9b8d;
+      --dim: #646b64;
+      --paper: #d4b486;
+      --rust: #c4744d;
+      --amber: #e8b967;
+      --teal: #83b4a4;
+      --line: rgba(232, 225, 208, .13);
+      --panel: rgba(18, 28, 28, .91);
+      font-family: "Courier New", Courier, monospace;
+      background: #101818;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(153, 100, 58, .18), transparent 55%),
+        #101818;
+    }
+    button { font: inherit; }
+    .shell { width: min(1500px, 100%); margin: 0 auto; padding: 22px clamp(14px, 3vw, 42px) 34px; }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 3px 0 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; letter-spacing: .19em; font-size: 12px; font-weight: bold; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #bd7956; color: var(--amber); transform: rotate(45deg); }
+    .brand-mark span { transform: rotate(-45deg); font-size: 19px; }
+    .mast-meta { color: var(--muted); font-size: 10px; letter-spacing: .16em; text-align: right; line-height: 1.8; }
+    .mast-meta strong { color: var(--paper); font-weight: normal; }
+    .game-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 15px; align-items: stretch; }
+    .scene-wrap { min-width: 0; position: relative; min-height: 540px; overflow: hidden; border: 1px solid rgba(220, 188, 137, .3); background: #9a7259; box-shadow: 0 22px 70px #0007; }
+    #scene { display: block; width: 100%; height: 100%; min-height: 540px; }
+    .scene-label { position: absolute; left: 18px; top: 17px; padding: 8px 10px; border: 1px solid #ffffff35; background: #101818a8; color: #f1dfbe; font-size: 9px; letter-spacing: .17em; }
+    .scene-caption { position: absolute; left: 18px; bottom: 16px; color: #f4e4ca; text-shadow: 0 2px 6px #241b17; font-size: 10px; letter-spacing: .1em; }
+    .scene-readout { position: absolute; right: 16px; top: 16px; min-width: 126px; padding: 10px 12px; border: 1px solid #ffffff35; background: #101818bd; }
+    .readout-label { color: var(--muted); font-size: 8px; letter-spacing: .18em; }
+    .readout-value { margin-top: 5px; color: var(--amber); font-size: 20px; }
+    .side { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .panel { border: 1px solid var(--line); background: var(--panel); padding: 15px 16px; }
+    .panel-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; color: var(--paper); font-size: 9px; letter-spacing: .19em; }
+    .live-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--rust); box-shadow: 0 0 10px #c4744d; margin-right: 7px; }
+    .wire { color: #e9d9b8; font-size: 11px; line-height: 1.6; min-height: 54px; }
+    .wire small { display: block; color: var(--dim); font-size: 9px; margin-bottom: 6px; letter-spacing: .14em; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .stat { border-top: 1px solid var(--line); padding-top: 8px; }
+    .stat-label { color: var(--muted); font-size: 8px; letter-spacing: .16em; }
+    .stat-value { margin-top: 5px; font-size: 17px; color: var(--ink); }
+    .stat-value.warn { color: var(--rust); }
+    .integrity-track { height: 4px; margin-top: 8px; background: #ffffff16; }
+    .integrity-fill { height: 100%; width: 100%; background: var(--teal); transition: width .3s, background .3s; }
+    .bearing-list { display: grid; gap: 7px; }
+    .bearing-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; min-height: 29px; color: var(--muted); font-size: 10px; }
+    .bearing-row.active { color: var(--amber); }
+    .bearing-value { min-width: 69px; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+    .tiny-btn { width: 26px; height: 25px; padding: 0; border: 1px solid var(--line); background: #ffffff08; color: var(--paper); cursor: pointer; }
+    .tiny-btn:hover, button:hover:not(:disabled) { border-color: #d5a56e; color: #ffe4af; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .action {
+      min-height: 42px; padding: 8px 9px; border: 1px solid var(--line);
+      background: #ffffff07; color: var(--ink); text-align: left; font-size: 9px;
+      letter-spacing: .03em; cursor: pointer; transition: .15s ease;
+    }
+    .action span { display: block; margin-top: 4px; color: var(--muted); font-size: 8px; }
+    .action.primary { border-color: #9f694b; background: #8a51352b; }
+    .action.good { border-color: #6f9885; }
+    .action.wide { grid-column: 1 / -1; }
+    .action:disabled { cursor: not-allowed; opacity: .38; }
+    .log { color: #b8b8a9; font-size: 9px; line-height: 1.55; min-height: 34px; }
+    .log b { color: var(--amber); font-weight: normal; }
+    .footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--dim); font-size: 9px; line-height: 1.6; }
+    .key { color: #c4b28f; }
+    .reset { border: 0; background: none; color: #85897d; cursor: pointer; text-decoration: underline; font-size: 9px; }
+    .overlay { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 20px; background: #101818b8; backdrop-filter: blur(4px); }
+    .briefing { width: min(480px, 100%); padding: 28px; border: 1px solid #d7aa6a77; background: #14201ff2; box-shadow: 0 20px 80px #0009; }
+    .briefing-kicker { color: var(--amber); font-size: 9px; letter-spacing: .22em; }
+    .briefing h1 { margin: 15px 0 8px; color: #f0e5d0; font-family: Georgia, serif; font-size: clamp(30px, 5vw, 46px); font-weight: normal; letter-spacing: -.03em; }
+    .briefing p { color: #b6b6a8; font-size: 11px; line-height: 1.75; }
+    .briefing .action { width: 100%; margin-top: 12px; text-align: center; min-height: 46px; }
+    .toast { position: absolute; z-index: 2; left: 50%; bottom: 55px; transform: translate(-50%, 10px); max-width: calc(100% - 30px); padding: 10px 14px; border: 1px solid #d7aa6a66; background: #101818eb; color: #f0dfbd; font-size: 10px; opacity: 0; pointer-events: none; transition: .2s; text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 950px) {
+      .game-grid { grid-template-columns: minmax(0, 1fr) 290px; }
+      .scene-wrap, #scene { min-height: 500px; }
+      .panel { padding: 13px; }
+    }
+    @media (max-width: 720px) {
+      .shell { padding-top: 12px; }
+      .masthead { padding-bottom: 12px; }
+      .brand { font-size: 10px; letter-spacing: .12em; }
+      .mast-meta { font-size: 8px; }
+      .game-grid { grid-template-columns: 1fr; }
+      .scene-wrap, #scene { min-height: clamp(330px, 68vw, 500px); }
+      .side { display: grid; grid-template-columns: 1fr 1fr; }
+      .side .panel:first-child, .side .panel:last-child { grid-column: 1 / -1; }
+      .footer { font-size: 8px; }
+    }
+    @media (max-width: 430px) {
+      .side { grid-template-columns: 1fr; }
+      .side .panel:first-child, .side .panel:last-child { grid-column: auto; }
+      .scene-label { left: 9px; top: 9px; font-size: 7px; }
+      .scene-readout { right: 9px; top: 9px; min-width: 100px; padding: 8px; }
+      .readout-value { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand"><div class="brand-mark"><span>✳</span></div><div>STORMWATCH<br><span style="color:#a5a494;font-weight:normal;font-size:9px">ARIZONA TERRITORIAL WEATHER SERVICE</span></div></div>
+      <div class="mast-meta"><strong>FIELD STATION 04</strong> &nbsp;·&nbsp; SONORAN TERRITORY<br>OCTOBER 1963 &nbsp;·&nbsp; ALEX FEEDMAN</div>
+    </header>
+    <div class="game-grid">
+      <section class="scene-wrap" aria-label="Desert weather station scene">
+        <canvas id="scene" aria-label="Illustrated Arizona desert, weather station and approaching cyclone"></canvas>
+        <div class="scene-label">FIELD OBSERVATION &nbsp; / &nbsp; <span id="sceneDay">DAY 01</span></div>
+        <div class="scene-readout"><div class="readout-label">CUP ANEMOMETER</div><div class="readout-value" id="sceneWind">--- <small style="font-size:10px">MPH</small></div></div>
+        <div class="scene-caption">33° 26′ N &nbsp; / &nbsp; 112° 04′ W &nbsp; · &nbsp; ELEV. 2,140 FT</div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="overlay" id="intro">
+          <div class="briefing">
+            <div class="briefing-kicker">FIELD DISPATCH &nbsp;·&nbsp; OCTOBER 1963</div>
+            <h1>The sky has<br>come apart.</h1>
+            <p>Alex Feedman, chief meteorologist. Your Arizona station is the last line between the desert towns and a season of impossible storms.</p>
+            <p>Read the instruments. Plot the funnel from three bearings. Warn the relay stations. Reinforce the tower before the Great Cyclone arrives on day 74.</p>
+            <button class="action primary" id="beginBtn">BEGIN YOUR FIRST SHIFT <span>73 days until the Great Cyclone</span></button>
+          </div>
+        </div>
+      </section>
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-title"><span><i class="live-dot"></i>TELEGRAPH WIRE</span><span id="wireTime">12:04 PM</span></div>
+          <div class="wire"><small>INCOMING &nbsp;·&nbsp; RELAY STATION NORTH</small><div id="wireText">Awaiting first transmission…</div></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><span>SHIFT LEDGER</span><span id="dayCounter">01 / 74</span></div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">STATION INTEGRITY</div><div class="stat-value" id="integrityText">100%</div><div class="integrity-track"><div class="integrity-fill" id="integrityFill"></div></div></div>
+            <div class="stat"><div class="stat-label">WIND SPEED</div><div class="stat-value" id="windText">— MPH</div></div>
+            <div class="stat"><div class="stat-label">FIELD PAY</div><div class="stat-value" id="cashText">$180</div></div>
+            <div class="stat"><div class="stat-label">RESEARCH</div><div class="stat-value" id="researchText">0 PTS</div></div>
+            <div class="stat"><div class="stat-label">WALL BRACING</div><div class="stat-value" id="wallText">CLASS 0</div></div>
+            <div class="stat"><div class="stat-label">RATIONS</div><div class="stat-value" id="foodText">75%</div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><span>THEODOLITE BEARINGS</span><span id="bearingState">UNREAD</span></div>
+          <div class="bearing-list" id="bearingList"></div>
+          <div style="margin-top:10px;color:var(--dim);font-size:8px;line-height:1.6">Select a mast; fine-tune its reading before plotting. Bearings are measured from east, positive toward north.</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><span>FIELD OPERATIONS</span><span id="forecastState">NO FIX</span></div>
+          <div class="actions">
+            <button class="action good" id="measureBtn">◉ &nbsp; READ ANEMOMETER<span>Cup gauge · calibrate wind</span></button>
+            <button class="action primary" id="plotBtn">⌖ &nbsp; PLOT THE FUNNEL<span>Triangulate · earn research</span></button>
+            <button class="action" id="warnBtn">⌁ &nbsp; TELEGRAPH WARNING<span>Alert the relay stations</span></button>
+            <button class="action" id="reportBtn">▤ &nbsp; TYPE REPORT<span>Carbon copy · file your shift</span></button>
+            <button class="action" id="wallBtn">▧ &nbsp; REINFORCE WALLS<span>$125 + 1 research</span></button>
+            <button class="action" id="gearBtn">⌁ &nbsp; CALIBRATE GEAR<span>$160 + 1 research</span></button>
+            <button class="action" id="patchBtn">▰ &nbsp; PATCH BREACH<span>$30 · restore integrity</span></button>
+            <button class="action" id="mealBtn">♨ &nbsp; EAT FROM STORES<span>$10 · restore rations</span></button>
+            <button class="action wide primary" id="sleepBtn">☾ &nbsp; END SHIFT &nbsp; / &nbsp; SLEEP UNTIL DAWN<span>Resolve storm damage and begin tomorrow</span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><span>LOGBOOK</span><span>CARBON COPY</span></div>
+          <div class="log" id="logText">The telegraph is quiet. Take your first readings.</div>
+        </section>
+      </aside>
+    </div>
+    <footer class="footer"><span><span class="key">1–3</span> select mast &nbsp;·&nbsp; <span class="key">[ ]</span> adjust bearing &nbsp;·&nbsp; <span class="key">M</span> measure &nbsp; <span class="key">T</span> plot &nbsp; <span class="key">G</span> warn &nbsp; <span class="key">R</span> report &nbsp; <span class="key">F</span> sleep</span><button class="reset" id="resetBtn">RESET CAMPAIGN</button></footer>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const canvas = $("scene");
+      const ctx = canvas.getContext("2d");
+      const state = {
+        day: 1, cash: 180, research: 0, walls: 0, gear: 1, integrity: 100,
+        food: 75, bearings: [], selected: 0, wind: 0, windRead: false,
+        forecast: null, warned: false, reported: false, started: false,
+        ended: false, won: false, storm: { x: 0, y: 0, dx: 0, dy: 0, speed: 0 },
+        toastTimer: 0, lastFrame: 0, sceneTime: 0, windAngle: 0,
+        particles: [], cloud: [], heading: "NE"
+      };
+      const stations = [{x:-25,y:-15},{x:26,y:-13},{x:0,y:28}];
+      const names = ["WEST RIDGE", "EAST RELAY", "NORTH MESA"];
+      const compass = ["N","NE","E","SE","S","SW","W","NW"];
+      const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+      const rand = (lo,hi) => lo + Math.random()*(hi-lo);
+      const rad = (d) => d*Math.PI/180;
+      const deg = (r) => r*180/Math.PI;
+      const fmtBearing = (n) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}°`;
+      function headingName(angle) {
+        let sector = Math.round((90 - angle) / 45) % 8;
+        sector = (sector + 8) % 8;
+        return compass[sector];
+      }
+      function setLog(message) {
+        $("logText").innerHTML = message;
+      }
+      function toast(message) {
+        const element = $("toast");
+        element.textContent = message;
+        element.classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => element.classList.remove("show"), 2500);
+      }
+      function makeShift() {
+        const a = rand(-Math.PI, Math.PI);
+        const distance = state.day >= 74 ? 38 : rand(6,20);
+        state.storm.x = Math.cos(a)*distance;
+        state.storm.y = Math.sin(a)*distance;
+        const toward = Math.atan2(-state.storm.y,-state.storm.x);
+        const driftAngle = state.day >= 74 ? toward : toward + rand(-.65,.65);
+        const driftLength = state.day >= 74 ? 30 : rand(9,25);
+        state.storm.dx = Math.cos(driftAngle)*driftLength;
+        state.storm.dy = Math.sin(driftAngle)*driftLength;
+        state.storm.speed = state.day >= 74 ? rand(180,205) : rand(48,138);
+        state.windAngle = driftAngle;
+        state.heading = headingName(deg(driftAngle));
+        state.bearings = stations.map((point) => {
+          const truth = deg(Math.atan2(state.storm.y-point.y,state.storm.x-point.x));
+          return ((truth + rand(-.8,.8)/state.gear + 540)%360)-180;
+        });
+        state.windRead = false;
+        state.forecast = null;
+        state.warned = false;
+        state.reported = false;
+        state.sceneTime = 0;
+        $("wireTime").textContent = `${String(Math.floor(rand(7,17))).padStart(2,"0")}:${String(Math.floor(rand(0,60))).padStart(2,"0")} AM`;
+        $("wireText").textContent = state.day >= 74
+          ? "URGENT—THE GREAT CYCLONE IS ON THE HORIZON. ALL RELAYS REPORT EXTREME ROTATION."
+          : `Funnel sighted ${headingName(deg(Math.atan2(state.storm.y,state.storm.x)))} of here. Wind ${Math.round(state.storm.speed)} mph. Pressure falling. Take bearings.`;
+        updateUI();
+      }
+      function triangulate() {
+        let xx=0,xy=0,yy=0,bx=0,by=0;
+        for (let i=0;i<stations.length;i++) {
+          const angle=rad(state.bearings[i]), nx=-Math.sin(angle), ny=Math.cos(angle);
+          const projection=nx*stations[i].x+ny*stations[i].y;
+          xx+=nx*nx; xy+=nx*ny; yy+=ny*ny; bx+=nx*projection; by+=ny*projection;
+        }
+        const determinant=xx*yy-xy*xy;
+        if (Math.abs(determinant)<1e-8) return {x:0,y:0};
+        return {x:(bx*yy-by*xy)/determinant,y:(by*xx-bx*xy)/determinant};
+      }
+      function forecastPoint() {
+        if (!state.forecast) return null;
+        return {x:state.forecast.x+state.forecast.dx,y:state.forecast.y+state.forecast.dy};
+      }
+      function threatPath(position,dx,dy,radius) {
+        const end={x:position.x+dx*2.5,y:position.y+dy*2.5};
+        const vx=end.x-position.x,vy=end.y-position.y;
+        const t=clamp((-(position.x*vx+position.y*vy))/(vx*vx+vy*vy||1),0,1);
+        return Math.hypot(position.x+vx*t,position.y+vy*t)<=radius;
+      }
+      function updateUI() {
+        $("sceneDay").textContent=`DAY ${String(state.day).padStart(2,"0")}`;
+        $("dayCounter").textContent=`${String(state.day).padStart(2,"0")} / 74`;
+        $("cashText").textContent=`$${state.cash}`;
+        $("researchText").textContent=`${state.research} PTS`;
+        $("wallText").textContent=`CLASS ${state.walls}`;
+        $("foodText").textContent=`${state.food}%`;
+        $("integrityText").textContent=`${Math.round(state.integrity)}%`;
+        $("integrityFill").style.width=`${clamp(state.integrity,0,100)}%`;
+        $("integrityFill").style.background=state.integrity<35?"#c4744d":state.integrity<65?"#e8b967":"#83b4a4";
+        $("integrityText").classList.toggle("warn",state.integrity<35);
+        $("windText").textContent=state.windRead?`${Math.round(state.wind)} MPH`:"— MPH";
+        $("sceneWind").innerHTML=state.windRead?`${Math.round(state.wind)} <small style="font-size:10px">MPH</small>`:'--- <small style="font-size:10px">MPH</small>';
+        $("bearingState").textContent=state.forecast?"FIX FILED":state.bearings.length?"LIVE":"UNREAD";
+        $("forecastState").textContent=state.forecast?`${(state.forecast.error*10).toFixed(1)} KM ERR`:"NO FIX";
+        $("bearingList").innerHTML=names.map((name,i)=>`<div class="bearing-row ${i===state.selected?"active":""}">
+          <button class="tiny-btn" data-select="${i}" aria-label="Select ${name}" title="Select ${name}">${i===state.selected?"●":"○"}</button>
+          <span>${name}</span>
+          <span class="bearing-value">${state.bearings.length?fmtBearing(state.bearings[i]):"---"}</span>
+          <button class="tiny-btn" data-adjust="-0.2" data-index="${i}" aria-label="Adjust ${name} down">−</button>
+          <button class="tiny-btn" data-adjust="0.2" data-index="${i}" aria-label="Adjust ${name} up">+</button>
+        </div>`).join("");
+        $("bearingList").querySelectorAll("[data-select]").forEach((b)=>b.addEventListener("click",()=>{state.selected=Number(b.dataset.select);updateUI();}));
+        $("bearingList").querySelectorAll("[data-adjust]").forEach((b)=>b.addEventListener("click",()=>{
+          if(state.forecast||!state.started)return;
+          const i=Number(b.dataset.index);
+          state.bearings[i]=((state.bearings[i]+Number(b.dataset.adjust)+540)%360)-180;
+          state.selected=i; updateUI();
+        }));
+        const alive=state.started&&!state.ended;
+        ["measureBtn","plotBtn","warnBtn","reportBtn","wallBtn","gearBtn","patchBtn","mealBtn","sleepBtn"].forEach((id)=>$(id).disabled=!alive);
+        $("measureBtn").disabled=!alive||state.windRead;
+        $("plotBtn").disabled=!alive||!!state.forecast;
+        $("warnBtn").disabled=!alive||state.warned||!state.forecast;
+        $("reportBtn").disabled=!alive||state.reported||!state.forecast||!state.windRead;
+        $("wallBtn").disabled=!alive||state.cash<125||state.research<1||state.walls>=5;
+        $("gearBtn").disabled=!alive||state.cash<160||state.research<1||state.gear>=4;
+        $("patchBtn").disabled=!alive||state.cash<30||state.integrity>=100;
+        $("mealBtn").disabled=!alive||state.cash<10||state.food>=95;
+        $("sleepBtn").disabled=!alive;
+      }
+      function measure() {
+        if(!state.started||state.ended||state.windRead)return;
+        state.wind=clamp(state.storm.speed+rand(-7,7)/state.gear,0,240);
+        state.windRead=true;
+        setLog(`Cup anemometer: <b>${Math.round(state.wind)} mph</b>. Wind from ${compass[(compass.indexOf(state.heading)+4)%8]}. Record the reading.`);
+        updateUI();
+      }
+      function plot() {
+        if(!state.started||state.ended||state.forecast)return;
+        const point=triangulate(), error=Math.hypot(point.x-state.storm.x,point.y-state.storm.y);
+        state.forecast={x:point.x,y:point.y,dx:state.storm.dx,dy:state.storm.dy,error};
+        const km=error*10;
+        if(km<=12){state.cash+=45;state.research++;setLog(`Three bearings intersect. Fix error <b>${km.toFixed(1)} km</b>. +$45 · +1 research.`);}
+        else {state.cash+=15;setLog(`Bearings diverge. Best available fix: <b>${km.toFixed(1)} km</b> error. +$15.`);}
+        updateUI();
+      }
+      function warn() {
+        if(!state.forecast||state.warned||state.ended)return;
+        state.warned=true;
+        const forecastThreat=threatPath({x:state.forecast.x,y:state.forecast.y},state.forecast.dx,state.forecast.dy,18);
+        const actualThreat=threatPath(state.storm,state.storm.dx,state.storm.dy,18);
+        if(forecastThreat===actualThreat){state.cash+=55;state.research++;setLog(`Warning relayed to three stations. Crews are taking shelter. <b>+$55 · +1 research.</b>`);}
+        else {state.cash+=10;setLog(`Relay received your uncertain warning. <b>+$10.</b> Check the bearings before the next shift.`);}
+        updateUI();
+      }
+      function report() {
+        if(!state.forecast||!state.windRead||state.reported||state.ended)return;
+        state.reported=true; state.cash+=35;
+        if(state.forecast.error*10<=12)state.research++;
+        setLog(`Carbon-copy filed: <b>${Math.round(state.wind)} mph</b>, ${ (state.forecast.error*10).toFixed(1)} km fix. +$35.`);
+        updateUI();
+      }
+      function reinforce() {
+        if(state.cash<125||state.research<1||state.walls>=5||state.ended)return;
+        state.cash-=125;state.research--;state.walls++;state.integrity=Math.min(100,state.integrity+12);
+        setLog(`New diagonal steel braces bolted to the tower. <b>Reinforcement class ${state.walls}.</b>`);
+        updateUI();
+      }
+      function calibrate() {
+        if(state.cash<160||state.research<1||state.gear>=4||state.ended)return;
+        state.cash-=160;state.research--;state.gear++;
+        setLog(`Theodolite recalibrated to <b>Mark ${state.gear}</b>. Bearing error reduced for tomorrow's readings.`);
+        updateUI();
+      }
+      function patch() {
+        if(state.cash<30||state.integrity>=100||state.ended)return;
+        state.cash-=30;state.integrity=Math.min(100,state.integrity+18);
+        setLog(`Plywood and nails sealed the breach. <b>Station integrity restored.</b>`);
+        updateUI();
+      }
+      function eat() {
+        if(state.cash<10||state.food>=95||state.ended)return;
+        state.cash-=10;state.food=Math.min(100,state.food+55);
+        setLog(`Beans, coffee, and a quiet minute by the radio. <b>Rations restored.</b>`);
+        updateUI();
+      }
+      function endShift() {
+        if(!state.started||state.ended)return;
+        const radius=state.day>=74?42:15;
+        if(threatPath(state.storm,state.storm.dx,state.storm.dy,radius)){
+          const damage=state.day>=74?Math.max(55,95-state.walls*7):Math.max(8,34-state.walls*5);
+          state.integrity-=damage;
+          setLog(state.day>=74?`The Great Cyclone tears through the tower. Your last braces hold. <b>FINAL STORM.</b>`:`Tornado strike. Station integrity −${Math.round(damage)}%. <b>Repair before dawn.</b>`);
+        } else {
+          state.integrity=Math.min(100,state.integrity+3);
+          setLog("The funnel passes at a distance. The station holds through another night.");
+        }
+        state.food=Math.max(0,state.food-25);
+        if(state.food===0&&state.day<74)state.integrity-=8;
+        if(state.day>=74){
+          state.ended=true;state.won=true;state.integrity=Math.max(1,state.integrity);
+          setLog("<b>73 DAYS SURVIVED.</b> Alex Feedman lives. Every relay station answers.");
+          showEnd("THE RELAYS ANSWERED","The tower is nearly gone. Alex Feedman made it through the Great Cyclone—and the valley heard the warning.");
+        } else if(state.integrity<=0){
+          state.integrity=0;state.ended=true;
+          setLog("<b>THE STATION HAS FALLEN.</b>");
+          showEnd("THE TOWER FELL","The storm broke through before dawn. Start a new campaign and reinforce earlier.");
+        } else {
+          state.day++;makeShift();
+        }
+        updateUI();
+      }
+      function showEnd(title,copy) {
+        $("intro").style.display="grid";
+        $("intro").innerHTML=`<div class="briefing"><div class="briefing-kicker">FIELD DISPATCH &nbsp;·&nbsp; CAMPAIGN ENDED</div><h1>${title}</h1><p>${copy}</p><button class="action primary" id="beginBtn">START A NEW CAMPAIGN</button></div>`;
+        $("beginBtn").addEventListener("click",resetCampaign);
+      }
+      function resetCampaign() {
+        Object.assign(state,{day:1,cash:180,research:0,walls:0,gear:1,integrity:100,food:75,wind:0,windRead:false,forecast:null,warned:false,reported:false,started:true,ended:false,won:false,sceneTime:0});
+        $("intro").style.display="none";makeShift();setLog("New logbook opened. Read the instruments and take your first bearings.");
+      }
+      function line(x1,y1,x2,y2,color,width=1) {
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+      }
+      function drawScene(time) {
+        const dpr=Math.min(window.devicePixelRatio||1,2);
+        const rect=canvas.getBoundingClientRect();
+        if(canvas.width!==Math.floor(rect.width*dpr)||canvas.height!==Math.floor(rect.height*dpr)){
+          canvas.width=Math.floor(rect.width*dpr);canvas.height=Math.floor(rect.height*dpr);
+        }
+        const w=rect.width,h=rect.height;
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        const sky=ctx.createLinearGradient(0,0,0,h);
+        sky.addColorStop(0,"#8e9a95");sky.addColorStop(.42,"#d9a276");sky.addColorStop(.74,"#d3905e");sky.addColorStop(1,"#694c3b");
+        ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+        const sunX=w*.72,sunY=h*.34;
+        const glow=ctx.createRadialGradient(sunX,sunY,2,sunX,sunY,h*.27);
+        glow.addColorStop(0,"#ffe3a6aa");glow.addColorStop(1,"#ffc77a00");
+        ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle="#ffe2ad";ctx.beginPath();ctx.arc(sunX,sunY,Math.max(16,w*.026),0,Math.PI*2);ctx.fill();
+        for(let i=0;i<10;i++){
+          const x=((i*137+time*.003)% (w+260))-130;
+          const y=h*(.16+(i%4)*.075);
+          ctx.fillStyle=`rgba(65,70,68,${.10+(i%3)*.035})`;
+          ctx.beginPath();ctx.ellipse(x,y,42+(i%4)*20,8+(i%3)*4,0,0,Math.PI*2);ctx.fill();
+        }
+        const horizon=h*.61;
+        ctx.fillStyle="#825c47";ctx.beginPath();ctx.moveTo(0,horizon+20);ctx.lineTo(w*.1,h*.50);ctx.lineTo(w*.24,h*.54);ctx.lineTo(w*.38,h*.47);ctx.lineTo(w*.53,h*.55);ctx.lineTo(w*.68,h*.49);ctx.lineTo(w*.81,h*.55);ctx.lineTo(w*.92,h*.46);ctx.lineTo(w,h*.51);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#a87551";ctx.beginPath();ctx.moveTo(0,h*.69);ctx.lineTo(w*.14,h*.63);ctx.lineTo(w*.3,h*.70);ctx.lineTo(w*.47,h*.62);ctx.lineTo(w*.67,h*.69);ctx.lineTo(w*.82,h*.62);ctx.lineTo(w,h*.68);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+        const ground=ctx.createLinearGradient(0,h*.64,0,h);
+        ground.addColorStop(0,"#bd8558");ground.addColorStop(1,"#76503b");
+        ctx.fillStyle=ground;ctx.beginPath();ctx.moveTo(0,h*.68);ctx.quadraticCurveTo(w*.48,h*.58,w,h*.70);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+        for(let i=0;i<45;i++){
+          const x=(i*97+Math.sin(i*7)*23)%w,y=h*.70+(i*43%Math.max(1,h*.28));
+          const scale=.45+(i%4)*.16;
+          ctx.strokeStyle=i%3?"#453e32a8":"#d7aa6c88";ctx.lineWidth=1;
+          line(x,y,x+7*scale,y-13*scale,ctx.strokeStyle,1);
+          line(x+4*scale,y-7*scale,x+12*scale,y-12*scale,ctx.strokeStyle,1);
+          line(x+4*scale,y-7*scale,x-3*scale,y-12*scale,ctx.strokeStyle,1);
+        }
+        const stormProgress=clamp(state.sceneTime/85,0,1);
+        const stormPos={x:state.storm.x+state.storm.dx*stormProgress,y:state.storm.y+state.storm.dy*stormProgress};
+        const stormX=clamp(w*.50+stormPos.x*1.5,w*.23,w*.78);
+        const stormY=h*.53-clamp(Math.hypot(stormPos.x,stormPos.y)*.16,0,36);
+        if(state.started){
+          ctx.save();
+          ctx.translate(stormX,stormY);
+          for(let i=0;i<9;i++){
+            const rx=35+i*14,ry=10+i*5;
+            ctx.fillStyle=`rgba(39,48,47,${.58-i*.042})`;
+            ctx.beginPath();ctx.ellipse(0,-i*7,rx,ry,0,0,Math.PI*2);ctx.fill();
+          }
+          ctx.fillStyle="#333b38";ctx.beginPath();ctx.moveTo(-20,0);ctx.bezierCurveTo(-16,34,-6,53,2,71);ctx.bezierCurveTo(6,54,25,22,19,0);ctx.closePath();ctx.fill();
+          ctx.fillStyle="#423e38";ctx.beginPath();ctx.ellipse(0,0,54,14,0,0,Math.PI*2);ctx.fill();
+          for(let i=0;i<15;i++){
+            const a=i*2.4+time*.001;
+            const rr=18+(i%4)*8;
+            ctx.fillStyle=i%2?"#5c5145":"#dbc19b";
+            ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr*.45+17,1.4+(i%3)*.6,0,Math.PI*2);ctx.fill();
+          }
+          ctx.restore();
+          if(state.forecast){
+            const p=state.forecast;
+            const fx=clamp(w*.50+p.x*1.5,w*.23,w*.78),fy=h*.53-clamp(Math.hypot(p.x,p.y)*.16,0,36);
+            ctx.save();ctx.setLineDash([5,5]);line(fx,fy,fx+p.dx*1.5,fy-p.dy*.7,"#9fe0c4",2);ctx.setLineDash([]);
+            ctx.strokeStyle="#9fe0c4";ctx.beginPath();ctx.arc(fx,fy,8,0,Math.PI*2);ctx.stroke();ctx.restore();
+          }
+        }
+        const baseX=w*.50,baseY=h*.77,scale=Math.min(w,h)*.00063;
+        ctx.save();ctx.translate(baseX,baseY);ctx.scale(scale,scale);
+        ctx.fillStyle="#493c31";ctx.beginPath();ctx.ellipse(0,0,164,23,0,0,Math.PI*2);ctx.fill();
+        // Two broad adobe stories, with a lantern tower above.
+        ctx.fillStyle="#704a37";ctx.fillRect(-105,-119,210,120);
+        ctx.fillStyle="#a36d4c";ctx.fillRect(-98,-234,196,115);
+        ctx.fillStyle="#754c38";ctx.fillRect(-109,-123,218,9);
+        ctx.fillStyle="#754c38";ctx.fillRect(-101,-239,202,8);
+        ctx.fillStyle="#d19a68";ctx.fillRect(-26,-84,52,82);
+        ctx.fillStyle="#423a31";ctx.fillRect(-18,-70,36,69);
+        for(let i=0;i<4;i++){
+          ctx.fillStyle=i%2?"#d99559":"#e9bd7a";
+          ctx.fillRect(-78+i*46,-200,22,40);
+          ctx.fillRect(-78+i*46,-86,22,37);
+          ctx.fillStyle="#473e34";ctx.fillRect(-76+i*46,-198,18,2);
+        }
+        ctx.fillStyle="#4b4438";ctx.fillRect(-48,-255,96,19);
+        ctx.fillStyle="#9c7652";ctx.fillRect(-25,-292,50,38);
+        ctx.fillStyle="#e6b66c";ctx.beginPath();ctx.arc(0,-310,15,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#4d4b42";ctx.beginPath();ctx.moveTo(-38,-326);ctx.lineTo(0,-349);ctx.lineTo(38,-326);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="#4b463d";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(90,-206);ctx.lineTo(90,-333);ctx.lineTo(135,-333);ctx.stroke();
+        ctx.save();ctx.translate(90,-337);ctx.rotate(time*.002);ctx.beginPath();ctx.ellipse(0,0,8,28,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+        ctx.restore();
+        // Film grain and vignette give the rendered landscape a period postcard feel.
+        const vignette=ctx.createRadialGradient(w/2,h*.48,Math.min(w,h)*.2,w/2,h*.48,Math.max(w,h)*.75);
+        vignette.addColorStop(0,"#00000000");vignette.addColorStop(1,"#1b15124a");
+        ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+      }
+      function frame(timestamp) {
+        if(!state.lastFrame)state.lastFrame=timestamp;
+        const dt=Math.min((timestamp-state.lastFrame)/1000,.05);
+        state.lastFrame=timestamp;
+        if(state.started&&!state.ended)state.sceneTime+=dt;
+        drawScene(timestamp);
+        requestAnimationFrame(frame);
+      }
+      $("beginBtn").addEventListener("click",resetCampaign);
+      $("measureBtn").addEventListener("click",measure);
+      $("plotBtn").addEventListener("click",plot);
+      $("warnBtn").addEventListener("click",warn);
+      $("reportBtn").addEventListener("click",report);
+      $("wallBtn").addEventListener("click",reinforce);
+      $("gearBtn").addEventListener("click",calibrate);
+      $("patchBtn").addEventListener("click",patch);
+      $("mealBtn").addEventListener("click",eat);
+      $("sleepBtn").addEventListener("click",endShift);
+      $("resetBtn").addEventListener("click",()=>{
+        if(window.confirm("Start a new campaign? Current progress will be lost.")){
+          $("intro").style.display="grid";
+          $("intro").innerHTML=`<div class="briefing"><div class="briefing-kicker">FIELD DISPATCH &nbsp;·&nbsp; OCTOBER 1963</div><h1>The sky has<br>come apart.</h1><p>Alex Feedman, chief meteorologist. Your Arizona station is the last line between the desert towns and a season of impossible storms.</p><p>Read the instruments. Plot the funnel from three bearings. Warn the relay stations. Reinforce the tower before the Great Cyclone arrives on day 74.</p><button class="action primary" id="beginBtn">BEGIN YOUR FIRST SHIFT <span>73 days until the Great Cyclone</span></button></div>`;
+          $("beginBtn").addEventListener("click",resetCampaign);
+          state.started=false;
+        }
+      });
+      window.addEventListener("keydown",(event)=>{
+        if(event.repeat)return;
+        const key=event.key.toLowerCase();
+        if(key==="m")measure();
+        if(key==="t")plot();
+        if(key==="g")warn();
+        if(key==="r")report();
+        if(key==="f")endShift();
+        if(key==="1"||key==="2"||key==="3"){state.selected=Number(key)-1;updateUI();}
+        if(key==="arrowleft"||key==="a")state.selected=(state.selected+2)%3;
+        if(key==="arrowright"||key==="d")state.selected=(state.selected+1)%3;
+        if(key==="["||key==="arrowdown"){if(!state.forecast&&state.bearings.length){state.bearings[state.selected]-=.2;updateUI();}}
+        if(key==="]"||key==="arrowup"){if(!state.forecast&&state.bearings.length){state.bearings[state.selected]+=.2;updateUI();}}
+      });
+      makeShift();
+      updateUI();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
