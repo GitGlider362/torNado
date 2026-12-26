@@ -1,12 +1,14 @@
 # Stormwatch: Arizona 1963
 
-A dependency-free browser game about Alex Feedman, a meteorologist keeping an Arizona relay station alive through a season of dangerous storms.
+A dependency-free first-person 3D browser game about Alex Feedman, a meteorologist keeping an Arizona relay station alive through a season of dangerous storms.
 
-The browser edition runs from `index.html`; the Unreal C++ prototype remains in `Source/` and is not needed to play the website version.
+The browser edition runs from `index.html` and `scene3d.js`; its low-poly desert map and station are generated in WebGL without external assets. The Unreal C++ prototype remains in `Source/` and is not needed to play the website version.
 
 ## Play locally
 
-Open `index.html` in a modern desktop or mobile browser. No build step, package install, or web server is required.
+Open `index.html` in a modern desktop browser. No build step or package install is required. For reliable mouse capture, serve the folder locally (for example, `python -m http.server 8000`) and visit `http://localhost:8000`.
+
+Click **Begin your first shift**, then click the 3D view to capture the mouse. Press **Esc** to release the cursor for the operations panel.
 
 ## Publish as a website
 
@@ -33,5 +35,8 @@ You can also upload `index.html` to any static web host. The game does not requi
 | `G` | Telegraph a warning |
 | `R` | File the typed report |
 | `F` | End the shift and sleep |
+| `W` / `A` / `S` / `D` | Walk around the station |
+| Mouse | Look around in first person |
+| `Shift` | Run |
 
-The buttons in the field-operations panel perform the same actions and also work on touchscreens. Use the remaining buttons to buy wall reinforcement, calibrate instruments, patch damage, and eat. The final cyclone arrives on day 74.
+Use the buttons in the field-operations panel to read instruments, warn the other stations, buy wall reinforcement, calibrate equipment, patch damage, eat, and sleep. The final cyclone arrives on day 74.
